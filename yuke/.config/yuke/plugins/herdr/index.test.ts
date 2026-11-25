@@ -4,7 +4,19 @@ import { report } from "./index.ts";
 
 test("reports idle, working, blocked, and releases its label on exit", async () => {
   using server = listenOnTemporarySocket();
-  const requests: { id: string; method: string; params: { state?: string; seq: number; pane_id: string; source: string; agent: string } }[] = [];
+  const requests: {
+    id: string;
+    method: string;
+    params: {
+      state?: string;
+      seq: number;
+      pane_id: string;
+      source: string;
+      agent: string;
+      agent_session_id?: string;
+      resume_argv?: string[];
+    };
+  }[] = [];
   let stopped = false;
   const serve = async () => {
     while (!stopped) {
@@ -62,6 +74,10 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
       answer!([{ id: "continue", values: [], other: "yes" }]);
       await sending;
       await waitFor(() => requests.at(-1)?.params.state === "idle");
+      const resumed = requests.find(r => r.params.agent_session_id === session.id);
+      assertEquals(resumed?.params.resume_argv, ["yuke", "-r", session.id]);
+      // The report before the open of a session names none.
+      assertEquals(requests[0]?.params.agent_session_id, undefined);
     } finally { await host.close(); }
     assertEquals(requests.at(-1)?.method, "pane.release_agent");
     for (let i = 0; i < requests.length; i++) {

@@ -9,6 +9,12 @@ const maxAttempts = 3;
 
 type State = "idle" | "working" | "blocked";
 
+/** What Herdr shows of the pane: the state, and the root session that `yuke -r` resumes after a restart of Herdr. */
+type Report = { readonly state: State; readonly root: string | undefined };
+
+/** The key of `report`, so a change of the state or of the root sends a new report. */
+const keyOf = (report: Report): string => `${report.state} ${report.root ?? ""}`;
+
 export function apply(ctx: PluginContext): Cleanup | undefined {
   if (env.get("HERDR_ENV") !== "1" || env.get("AI_AGENT") || env.get("CLAUDECODE")) return undefined;
   if (!ctx.get("tui")) return undefined;
@@ -20,15 +26,21 @@ export function apply(ctx: PluginContext): Cleanup | undefined {
 
 export function report(ctx: PluginContext, path: string, pane: string): Cleanup {
   const sessions = new Map<string, { state: SessionState; interactions: Set<InteractionId> }>();
+  // The open sessions without a parent, oldest first. The TUI shows the newest one.
+  const roots: string[] = [];
   let id = 0;
   let seq = 0;
   let attempts = 0;
   let retry: number | undefined;
-  let desired: State = "idle";
+  let desired: Report = { state: "idle", root: undefined };
   let acknowledged = "";
   let active: Promise<void> | undefined;
 
-  async function request(method: string, params: Record<string, string>, cleanup = false): Promise<void> {
+  async function request(
+    method: string,
+    params: Record<string, string | readonly string[]>,
+    cleanup = false,
+  ): Promise<void> {
     const requestId = String(++id);
     // Herdr keeps seq across reporter restarts.
     seq = Math.max(seq + 1, Date.now());
@@ -65,16 +77,18 @@ export function report(ctx: PluginContext, path: string, pane: string): Cleanup 
   }
 
   function schedule(): void {
-    if (ctx.signal.aborted || active || retry !== undefined || desired === acknowledged || attempts >= maxAttempts) return;
-    const state = desired;
+    if (ctx.signal.aborted || active || retry !== undefined || keyOf(desired) === acknowledged || attempts >= maxAttempts) return;
+    const sent = desired;
+    const root = sent.root;
+    const resume = root === undefined ? {} : { agent_session_id: root, resume_argv: ["yuke", "-r", root] };
     let failure: unknown;
     attempts++;
-    active = request("pane.report_agent", { state })
-      .then(() => { acknowledged = state; }, error => { acknowledged = ""; failure = error; })
+    active = request("pane.report_agent", { state: sent.state, ...resume })
+      .then(() => { acknowledged = keyOf(sent); }, error => { acknowledged = ""; failure = error; })
       .then(() => {
         active = undefined;
-        if (ctx.signal.aborted || desired === acknowledged) return;
-        if (desired !== state) schedule();
+        if (ctx.signal.aborted || keyOf(desired) === acknowledged) return;
+        if (desired !== sent) schedule();
         else if (attempts < maxAttempts) retry = setTimeout(() => { retry = undefined; schedule(); }, timeoutMs);
         else ctx.notify("warn", `Herdr report failed: ${String(failure)}`);
       });
@@ -84,8 +98,10 @@ export function report(ctx: PluginContext, path: string, pane: string): Cleanup 
     const values = [...sessions.values()];
     const state: State = values.some(s => s.interactions.size > 0) ? "blocked"
       : values.some(s => s.state === "running") ? "working" : "idle";
-    if (state !== desired) {
-      desired = state;
+    // Without an open root, as after /new and before its first message, the last root stays the one to resume.
+    const next = { state, root: roots.at(-1) ?? desired.root };
+    if (keyOf(next) !== keyOf(desired)) {
+      desired = next;
       attempts = 0;
       clearTimeout(retry);
       retry = undefined;
@@ -93,11 +109,17 @@ export function report(ctx: PluginContext, path: string, pane: string): Cleanup 
     schedule();
   }
 
-  ctx.addListener("session.opened", ({ sessionId, state, interactions }) => {
+  ctx.addListener("session.opened", ({ sessionId, parent, state, interactions }) => {
     sessions.set(sessionId, { state, interactions: new Set(interactions) });
+    if (parent === undefined) roots.push(sessionId);
     refresh();
   });
-  ctx.addListener("session.closed", ({ sessionId }) => { sessions.delete(sessionId); refresh(); });
+  ctx.addListener("session.closed", ({ sessionId }) => {
+    sessions.delete(sessionId);
+    const at = roots.indexOf(sessionId);
+    if (at >= 0) roots.splice(at, 1);
+    refresh();
+  });
   ctx.addListener("session.update", ({ sessionId, update }) => {
     const session = sessions.get(sessionId);
     if (!session) return;
