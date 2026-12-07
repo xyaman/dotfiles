@@ -394,7 +394,7 @@ test("parallel large web results enter model context only as bounded previews", 
         { name: "web_fetch", args: { url: "https://example.com/" } },
       ]), reply.text("done")],
     });
-    const session = await host.openSession({ model: { provider: "openai", model: "gpt-4.1" } });
+    const session = await host.openSession({ model: { provider: "test", model: "responses" } });
     await session.sendMessage("search and fetch");
     const results = host.requests[1]?.messages.filter(message => message.role === "tool");
     assert(results);

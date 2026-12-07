@@ -6,6 +6,8 @@
     },
     "./plugins/herdr",
     "./plugins/web",
+    "./plugins/usage",
+    "./plugins/handoff",
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/vim"
@@ -13,6 +15,22 @@
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/subagents"
+    },
+    {
+      "git": "https://github.com/lostcoords/yuke-plugins",
+      "folder": "plugins/mailbox"
+    },
+    {
+      "git": "git@github.com:lostcoords/vostro.git",
+      "folder": "yuke"
+    },
+    {
+      "git": "https://github.com/lostcoords/yuke-plugins",
+      "folder": "plugins/titles"
+    },
+    {
+      "git": "https://github.com/lostcoords/yuke-plugins",
+      "folder": "plugins/rex"
     }
   ]
 }

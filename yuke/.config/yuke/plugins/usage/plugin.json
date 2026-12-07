@@ -1,0 +1,8 @@
+{
+  "name": "usage",
+  "extensions": {
+    "sh.yuke": {
+      "entry": "./index.ts"
+    }
+  }
+}

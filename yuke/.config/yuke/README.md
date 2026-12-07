@@ -1,8 +1,23 @@
 # Yuke plugins
 
-`~/.config/yuke` is symlinked to this directory. `config.json` loads the managed
-`btw` plugin and the local `herdr` and `web` plugins. Local plugins use the
-`apply` / `session` API of `lostcoords/yuke`.
+`~/.config/yuke` is symlinked to this directory. `config.json` loads the local
+`herdr`, `web`, `handoff`, and `usage` plugins, plus Git plugins pinned in
+`plugins.lock`. Local plugins use the `apply` / `session` API of `lostcoords/yuke`.
+
+## Sync
+
+After pulling changes, install the pinned Git plugins:
+
+```sh
+yuke plugin sync --locked
+```
+
+To update all Git plugins, run `yuke plugin update --all --yes`, check the result,
+and commit `plugins.lock`. Use `/reload` when no turn is running.
+
+Keep private plugins out of Git with `.git/info/exclude`. If the active config
+contains private plugin entries, commit only a sanitized public config; a normal
+`git add config.json` would also publish the local entries.
 
 ## Web
 
@@ -61,17 +76,31 @@ The reporter runs only in the TUI, with `HERDR_ENV=1`, `HERDR_SOCKET_PATH`, and
 It aggregates open sessions: an unanswered interaction reports `blocked`, otherwise
 a running turn reports `working`, otherwise `idle`. Socket reports are serialized,
 bounded to 250 ms, and retried at most three times per state change. Cleanup
-releases the `custom:yuke` label without blocking on a missing daemon.
+releases the `custom:yuke` label without blocking on a missing daemon. Reports
+include the root session ID and its resume command so Herdr can restore it.
+
+## Handoff
+
+`/handoff [message]` starts a new session with the current model, settings, and
+folder. Its first message points to the previous session's event log and includes
+the optional continuation instructions.
+
+## Usage
+
+`/usage` shows Claude and Codex plan usage. Claude usage comes from the local
+bridge at `http://127.0.0.1:4123/v1`; Codex usage uses the existing Yuke login.
+No credentials are stored in this repository.
 
 ## Checks
 
-From this directory, using the installed yuke SDK referenced by `tsconfig.json`:
+From this directory, using TypeScript 7.0.2 or later and the installed Yuke SDK
+referenced by the machine-local `tsconfig.json`:
 
 ```sh
 tsc -p tsconfig.json
-MONID_API_KEY=test yuke test plugins/web plugins/herdr
+MONID_API_KEY=test yuke test plugins/web plugins/herdr plugins/handoff plugins/usage
 yuke plugin list
 ```
 
-The tests mock HTTP and use temporary Unix sockets; they make no paid or live web
-requests. Restart yuke or reload its profile to load changed plugin code.
+The tests use a fake model, mock HTTP, and temporary Unix sockets; they make no
+paid or live web requests. Restart yuke or reload its profile to load changed plugin code.

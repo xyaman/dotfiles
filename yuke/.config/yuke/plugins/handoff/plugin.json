@@ -1,0 +1,9 @@
+{
+  "name": "handoff",
+  "extensions": {
+    "sh.yuke": {
+      "entry": "./index.ts",
+      "uses": ["chat"]
+    }
+  }
+}

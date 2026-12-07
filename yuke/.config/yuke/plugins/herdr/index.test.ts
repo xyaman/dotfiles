@@ -50,7 +50,7 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
     const host = await createHost({
       plugins: [{
         name: "herdr-test",
-        apply: ctx => report(ctx, server.path, "test-pane"),
+        apply: ctx => report(ctx, server.addr.path, "test-pane"),
         session(s) {
           s.tools.add({
             name: "ask_test", description: "Ask", concurrency: "serial",

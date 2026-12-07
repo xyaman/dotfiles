@@ -2,23 +2,23 @@
   "providers": [
     {
       "id": "cc",
-      "base_url": "http://127.0.0.1:4123/v1",
-      "session_header": "session_id",
+      "baseUrl": "http://127.0.0.1:4123/v1",
+      "sessionHeader": "session_id",
       "endpoints": [
         {
           "protocol": "anthropic_messages",
-          "cache_breakpoint": false
+          "cacheBreakpoint": false
         }
       ],
       "models": [
         {
           "id": "opus",
-          "upstream_id": "opus",
+          "upstreamId": "opus",
           "limits": {
-            "context_window": 1000000,
-            "max_output_tokens": 128000
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000
           },
-          "reasoning_levels": [
+          "reasoningLevels": [
             "low",
             "medium",
             "high",
@@ -26,18 +26,18 @@
             "max"
           ],
           "flags": {
-            "supports_tool_search": true,
-            "anthropic_thinking": "adaptive"
+            "supportsToolSearch": true,
+            "anthropicThinking": "adaptive"
           }
         },
         {
           "id": "sonnet",
-          "upstream_id": "sonnet",
+          "upstreamId": "sonnet",
           "limits": {
-            "context_window": 1000000,
-            "max_output_tokens": 128000
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000
           },
-          "reasoning_levels": [
+          "reasoningLevels": [
             "low",
             "medium",
             "high",
@@ -45,18 +45,18 @@
             "max"
           ],
           "flags": {
-            "supports_tool_search": true,
-            "anthropic_thinking": "adaptive"
+            "supportsToolSearch": true,
+            "anthropicThinking": "adaptive"
           }
         },
         {
           "id": "fable",
-          "upstream_id": "fable",
+          "upstreamId": "fable",
           "limits": {
-            "context_window": 1000000,
-            "max_output_tokens": 128000
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000
           },
-          "reasoning_levels": [
+          "reasoningLevels": [
             "low",
             "medium",
             "high",
@@ -64,9 +64,9 @@
             "max"
           ],
           "flags": {
-            "supports_tool_search": true,
-            "can_disable_reasoning": false,
-            "anthropic_thinking": "adaptive"
+            "supportsToolSearch": true,
+            "canDisableReasoning": false,
+            "anthropicThinking": "adaptive"
           }
         }
       ]
