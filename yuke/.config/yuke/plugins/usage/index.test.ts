@@ -68,6 +68,7 @@ const codex = {
   },
   additional_rate_limits: null,
   rate_limit_reset_credits: { available_count: 2 },
+  credits: { has_credits: true, unlimited: false, balance: "123.4560000000" },
 };
 
 test("shows Claude and Codex", async () => {
@@ -88,6 +89,7 @@ test("shows Claude and Codex", async () => {
     assert(screen.includes("92% used"), screen);
     assert(screen.includes("Codex · Plus"), screen);
     assert(screen.includes("2 free resets available"), screen);
+    assert(screen.includes("123.46 credits remaining"), screen);
     assert(screen.includes("74% used"), screen);
     assert(/Resets in 1h 59m|Resets in 2h 0m/.test(screen), screen);
 
