@@ -10,6 +10,7 @@ export type Usage = {
   plan: string | null;
   windows: UsageWindow[];
   note?: string | undefined;
+  credits?: string | undefined;
 };
 
 /** One rate-limit window. A null percent shows as "—", never 0%. */
@@ -167,6 +168,7 @@ function rows(name: string, state: State, screenWidth: number, now: number): Tex
   const usage = state.usage;
   const title = usage.plan ? `${usage.title} · ${usage.plan}` : usage.title;
   spread({ text: title, style: ["chat.title", "chat.subject"] }, { text: usage.note ?? "", style: "chat.meta" });
+  if (usage.credits) line({ text: usage.credits, style: "chat.meta" });
 
   for (const w of usage.windows) {
     const level: CanvasStyle = w.percent === null ? "chat.meta"
