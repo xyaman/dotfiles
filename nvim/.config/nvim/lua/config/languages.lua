@@ -22,7 +22,6 @@ return {
         html = {},
         cssls = {},
         tailwindcss = {},
-        ruby_lsp = {},
         phpactor = {},
         dockerls = {},
         zls = { settings = { zls = { enable_build_on_save = false } } },
