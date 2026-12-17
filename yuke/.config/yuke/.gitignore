@@ -1,2 +1,4 @@
 node_modules/
 tsconfig.json
+# A link to the factory repository, made by its install.sh.
+plugins/factory
