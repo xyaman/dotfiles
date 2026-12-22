@@ -87,8 +87,9 @@ the optional continuation instructions.
 
 ## Usage
 
-`/usage` shows Claude and Codex plan usage. Claude usage comes from the local
-bridge at `http://127.0.0.1:4123/v1`; Codex usage uses the existing Yuke login.
+`/usage` shows Claude and Codex plan usage, including the Codex credit balance
+when available. Claude usage comes from the local bridge at
+`http://127.0.0.1:4123/v1`; Codex usage uses the existing Yuke login.
 No credentials are stored in this repository.
 
 ## Checks

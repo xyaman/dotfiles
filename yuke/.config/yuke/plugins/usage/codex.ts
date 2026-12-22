@@ -14,7 +14,18 @@ type CodexUsage = {
   rate_limit: CodexRateLimit;
   additional_rate_limits: { limit_name: string; rate_limit: CodexRateLimit }[] | null;
   rate_limit_reset_credits: { available_count: number } | null;
+  credits?: unknown;
 };
+
+/** Formats the spendable credit balance, which is separate from free resets. */
+function creditSummary(credits: unknown): string | undefined {
+  if (typeof credits !== "object" || credits === null) return undefined;
+  if ("unlimited" in credits && credits.unlimited === true) return "Unlimited credits";
+  if (!("balance" in credits) || typeof credits.balance !== "string" || credits.balance.trim() === "") return undefined;
+
+  const balance = Number(credits.balance);
+  return Number.isFinite(balance) ? `${balance.toFixed(2)} credits remaining` : undefined;
+}
 
 /**
  * Reads Codex plan usage with yuke's `openai-codex` login.
@@ -57,6 +68,7 @@ export async function loadCodex(authPath: string, signal: AbortSignal): Promise<
     title: "Codex",
     plan: body.plan_type ? body.plan_type[0]!.toUpperCase() + body.plan_type.slice(1) : null,
     windows,
+    credits: creditSummary(body.credits),
     note: resets > 0 ? `${resets} free ${resets === 1 ? "reset" : "resets"} available` : undefined,
   };
 }
