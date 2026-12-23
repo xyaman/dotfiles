@@ -31,6 +31,7 @@ return {
     -- Include injection languages (regex, jsdoc, etc.) used by these parsers.
     parsers = {
         "bash",
+        "blood",
         "c",
         "cpp",
         "css",
