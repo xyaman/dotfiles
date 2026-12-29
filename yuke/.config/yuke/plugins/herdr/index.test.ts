@@ -1,4 +1,5 @@
-import { assert, createHost, assertEquals, listenOnTemporarySocket, reply, test } from "yuke:test";
+import { assert, assertEquals, createFrame, createHost, listenOnTemporarySocket, reply, test } from "yuke:test";
+import type { TuiContext } from "yuke:plugins";
 import type { QuestionAnswer } from "yuke:protocol";
 import { report } from "./index.ts";
 
@@ -18,6 +19,7 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
     };
   }[] = [];
   let stopped = false;
+  let tui: TuiContext | undefined;
   const serve = async () => {
     while (!stopped) {
       try {
@@ -46,12 +48,14 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
     assert(predicate(), "report did not arrive");
   };
   let answer: ((value: QuestionAnswer[]) => void) | undefined;
+  using frame = createFrame({ width: 40, height: 10 });
   try {
     const host = await createHost({
+      frame,
       plugins: [{
         name: "herdr-test",
-        apply: ctx => report(ctx, server.addr.path, "test-pane"),
-        session(s) {
+        tui: { apply: ctx => { tui = ctx; return report(ctx, server.addr.path, "test-pane"); } },
+        server: { session(s) {
           s.tools.add({
             name: "ask_test", description: "Ask", concurrency: "serial",
             inputSchema: { type: "object", properties: {} },
@@ -60,7 +64,7 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
               return "done";
             },
           });
-        },
+        } },
       }],
       replies: [reply.toolCalls([{ name: "ask_test", args: {} }]), reply.text("done")],
       onQuestion: () => new Promise(resolve => { answer = resolve; }),
@@ -68,6 +72,11 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
     try {
       await waitFor(() => requests.some(r => r.params.state === "idle"));
       const session = await host.openSession();
+      // The terminal part hears only the sessions that its terminal opened, as the chat does.
+      await tui!.get("sessions").open(session.id, { tail: 0, onEvent() {} });
+      await waitFor(() => requests.some(r => r.params.agent_session_id === session.id));
+      // A state that changes during a report joins the next one, so the answer of this report must arrive first.
+      await new Promise(resolve => setTimeout(resolve, 20));
       const sending = session.sendMessage("work");
       await waitFor(() => requests.some(r => r.params.state === "blocked") && answer !== undefined);
       assert(requests.some(r => r.params.state === "working"));
@@ -95,8 +104,9 @@ test("reports idle, working, blocked, and releases its label on exit", async () 
 });
 
 test("unavailable Herdr never blocks startup or shutdown", async () => {
-  const host = await createHost({ plugins: [{
-    name: "herdr-test", apply: ctx => report(ctx, "/tmp/yuke-herdr-missing-test.sock", "test-pane"),
+  using frame = createFrame({ width: 40, height: 10 });
+  const host = await createHost({ frame, plugins: [{
+    name: "herdr-test", tui: { apply: ctx => report(ctx, "/tmp/yuke-herdr-missing-test.sock", "test-pane") },
   }] });
   await host.openSession();
   await host.close();

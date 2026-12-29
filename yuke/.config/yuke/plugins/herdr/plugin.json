@@ -2,7 +2,7 @@
   "name": "herdr",
   "extensions": {
     "sh.yuke": {
-      "entry": "./index.ts"
+      "tui": "./index.ts"
     }
   }
 }

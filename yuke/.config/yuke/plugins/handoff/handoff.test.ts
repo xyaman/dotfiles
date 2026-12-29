@@ -30,11 +30,13 @@ async function handoff(message: string) {
       { folder: pluginFolder, dataDir: `${folder()}/data/plugins/handoff` },
       {
         name: "probe",
-        uses: ["chat"],
-        apply: (ctx) => {
-          chat = ctx.get("chat");
-          tui = ctx.get("tui");
-          return undefined;
+        tui: {
+          uses: ["chat"],
+          apply: (ctx) => {
+            chat = ctx.get("chat");
+            tui = ctx.tui;
+            return undefined;
+          },
         },
       },
     ],

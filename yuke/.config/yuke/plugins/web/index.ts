@@ -1,5 +1,5 @@
 import { writeFile } from "yuke:fs";
-import type { PluginContext, SessionContext } from "yuke:plugins";
+import type { ServerContext, SessionContext } from "yuke:plugins";
 import { env } from "yuke:process";
 
 const API = "https://api.monid.ai";
@@ -9,7 +9,7 @@ let dataDirectory: string;
 let outputSequence = 0;
 type Output = Record<string, unknown> & { results: unknown[] };
 
-export function apply(ctx: PluginContext): void {
+export function apply(ctx: ServerContext): void {
   dataDirectory = ctx.dataDir;
 }
 

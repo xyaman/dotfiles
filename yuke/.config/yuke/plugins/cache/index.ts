@@ -1,4 +1,4 @@
-import type { Cleanup, PluginContext } from "yuke:plugins";
+import type { Cleanup, TuiContext } from "yuke:plugins";
 import type { SessionId, Usage } from "yuke:protocol";
 
 /**
@@ -14,12 +14,11 @@ export function cacheText(usage: Usage | undefined): string {
 
 /**
  * Show the cache hit of the last answer of the shown session in the status bar.
- * @param {PluginContext} ctx The plugin context.
+ * @param {TuiContext} ctx The plugin context.
  * @returns {Cleanup | undefined} The cleanup.
  */
-export function apply(ctx: PluginContext): Cleanup | undefined {
-  const tui = ctx.get("tui");
-  if (!tui) return undefined;
+export function apply(ctx: TuiContext): Cleanup | undefined {
+  const tui = ctx.tui;
   const chat = ctx.get("chat");
   const usages = new Map<SessionId, Usage>();
   let remove: (() => void) | undefined;

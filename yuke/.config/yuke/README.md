@@ -1,8 +1,15 @@
 # Yuke plugins
 
 `~/.config/yuke` is symlinked to this directory. `config.json` loads the local
-`herdr`, `web`, `handoff`, and `usage` plugins, plus Git plugins pinned in
-`plugins.lock`. Local plugins use the `apply` / `session` API of `lostcoords/yuke`.
+`herdr`, `web`, `usage`, `codex-accounts`, `handoff`, `mobile`, and `cache` plugins,
+plus Git plugins pinned in `plugins.lock`. The plugins need yuke 0.6.0 or later: each
+one has a `server` part, a `tui` part, or both.
+
+`plugins/factory` is a link to the `plugin` folder of a clone of `lostcoords/factory`:
+
+```sh
+ln -s ~/Work/factory/plugin ~/.config/yuke/plugins/factory
+```
 
 ## Sync
 
@@ -98,7 +105,8 @@ referenced by the machine-local `tsconfig.json`:
 
 ```sh
 tsc -p tsconfig.json
-MONID_API_KEY=test yuke test plugins/web plugins/herdr plugins/handoff plugins/usage
+MONID_API_KEY=test yuke test plugins/web plugins/herdr plugins/handoff plugins/usage \
+  plugins/codex-accounts plugins/mobile plugins/cache
 yuke plugin list
 ```
 

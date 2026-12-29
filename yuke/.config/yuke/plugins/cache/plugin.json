@@ -2,8 +2,12 @@
   "name": "cache",
   "extensions": {
     "sh.yuke": {
-      "entry": "./index.ts",
-      "uses": ["chat"]
+      "tui": {
+        "entry": "./index.ts",
+        "uses": [
+          "chat"
+        ]
+      }
     }
   }
 }

@@ -1,4 +1,4 @@
-import type { PluginContext } from "yuke:plugins";
+import type { TuiContext } from "yuke:plugins";
 import { Picker, type Tui } from "yuke:tui";
 import { type Account, activate, type Files, files, load, PROVIDER, type Registry, saveRegistry, type State } from "./store.ts";
 import { fetchUsage, type Usage, usageText } from "./usage.ts";
@@ -34,11 +34,10 @@ function find(accounts: Account[], query: string): Account[] {
 
 /**
  * Adds `/codex-accounts`: store several Codex logins and switch the one that yuke uses.
- * @param {PluginContext} ctx The plugin context.
+ * @param {TuiContext} ctx The plugin context.
  */
-export function apply(ctx: PluginContext): void {
-  const tui = ctx.get("tui");
-  if (!tui) return;
+export function apply(ctx: TuiContext): void {
+  const tui = ctx.tui;
 
   const f: Files = files(ctx.dataDir);
   const usage = new Map<string, { at: number; usage: Usage }>();
@@ -210,11 +209,11 @@ type Actions = {
 /**
  * Open the account picker: Enter switches, and the footer keys add, rename, and forget accounts.
  * @param {Tui} tui The TUI.
- * @param {PluginContext} ctx The plugin context.
+ * @param {TuiContext} ctx The plugin context.
  * @param {State} first The state to show first.
  * @param {Actions} actions The actions.
  */
-function openDialog(tui: Tui, ctx: PluginContext, first: State, actions: Actions): void {
+function openDialog(tui: Tui, ctx: TuiContext, first: State, actions: Actions): void {
   let state = first;
 
   /**

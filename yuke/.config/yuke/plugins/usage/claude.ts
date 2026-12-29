@@ -1,4 +1,4 @@
-import type { Usage, UsageWindow } from "./index.ts";
+import type { Usage, UsageWindow } from "./usage.ts";
 
 const HOUR = 60 * 60 * 1000;
 

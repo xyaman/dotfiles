@@ -1,45 +1,12 @@
-import type { PluginContext } from "yuke:plugins";
-import type { Infer, ObjectSchema } from "yuke:tools";
+import type { TuiContext } from "yuke:plugins";
 import { measure, stack, TextView, type CanvasStyle, type Segment, type TextItem, type TextRow, type View } from "yuke:tui";
-import { loadClaude } from "./claude.ts";
-import { loadCodex } from "./codex.ts";
-
-/** The plan usage of one provider. */
-export type Usage = {
-  title: string;
-  plan: string | null;
-  windows: UsageWindow[];
-  note?: string | undefined;
-};
-
-/** One rate-limit window. A null percent shows as "—", never 0%. */
-export type UsageWindow = {
-  label: string;
-  percent: number | null;
-  /** The reset time, in ms. */
-  resetsAt: number | null;
-  /** The window length, in ms. */
-  length: number;
-};
-
-type Provider = {
-  name: string;
-  load: (signal: AbortSignal) => Promise<Usage | undefined>;
-};
+import { PROVIDERS, type Usage, type UsageRequest, type UsageWindow } from "./usage.ts";
 
 type State =
   | { kind: "loading" }
   | { kind: "done"; usage: Usage | undefined }
   | { kind: "error"; message: string };
 
-export const optionsSchema = {
-  type: "object",
-  properties: {
-    url: { type: "string", description: "The yuke-claude-bridge base URL. Default: http://127.0.0.1:4123/v1." },
-  },
-} as const satisfies ObjectSchema;
-
-const CACHE_MS = 5 * 60 * 1000;
 /** The widest a section draws, so bars and text line up on a wide screen. */
 const MAX_WIDTH = 64;
 
@@ -47,17 +14,8 @@ const MAX_WIDTH = 64;
  * Adds `/usage`: a dialog with the Claude and Codex plan usage.
  * @param ctx the plugin context
  */
-export function apply(ctx: PluginContext<Infer<typeof optionsSchema>>): void {
-  const tui = ctx.get("tui");
-  if (!tui) return;
-
-  const url = ctx.options.url ?? "http://127.0.0.1:4123/v1";
-  const providers: Provider[] = [
-    { name: "Claude", load: (signal) => loadClaude(url, signal) },
-    { name: "Codex", load: (signal) => loadCodex(`${ctx.dataDir}/../../auth.json`, signal) },
-  ];
-  const cache = new Map<string, { at: number; usage: Usage | undefined }>();
-
+export function apply(ctx: TuiContext): undefined {
+  const tui = ctx.tui;
 
   tui.commands.add({
     name: "usage",
@@ -68,28 +26,22 @@ export function apply(ctx: PluginContext<Infer<typeof optionsSchema>>): void {
       const view = new TextView({ document: { id: "usage", items: [] } });
 
       const show = (): void => {
-        view.setDocument({ id: "usage", items: document(providers, states, Date.now()) });
+        view.setDocument({ id: "usage", items: document(states, Date.now()) });
         tui.requestFrame();
       };
 
       const load = (force: boolean): void => {
-        for (const provider of providers) {
-          const hit = cache.get(provider.name);
-          if (!force && hit && Date.now() - hit.at < CACHE_MS) {
-            states.set(provider.name, { kind: "done", usage: hit.usage });
-            continue;
-          }
-
-          states.set(provider.name, { kind: "loading" });
-          provider.load(dialog.signal).then(
+        for (const provider of PROVIDERS) {
+          states.set(provider, { kind: "loading" });
+          ctx.server.request("usage", { provider, force } satisfies UsageRequest, { signal: dialog.signal }).then(
             (usage) => {
-              cache.set(provider.name, { at: Date.now(), usage });
-              states.set(provider.name, { kind: "done", usage });
+              // No usage crosses as null.
+              states.set(provider, { kind: "done", usage: (usage as Usage | null) ?? undefined });
               show();
             },
             (err: unknown) => {
               if (dialog.signal.aborted) return;
-              states.set(provider.name, { kind: "error", message: err instanceof Error ? err.message : String(err) });
+              states.set(provider, { kind: "error", message: err instanceof Error ? err.message : String(err) });
               show();
             },
           );
@@ -115,23 +67,24 @@ export function apply(ctx: PluginContext<Infer<typeof optionsSchema>>): void {
       load(false);
     },
   });
+
+  return undefined;
 }
 
 /**
- * @param providers the providers, in dialog order
  * @param states the state of each provider
  * @param now the time the rows show, in ms
  * @returns one item per provider that has something to show
  */
-function document(providers: Provider[], states: Map<string, State>, now: number): TextItem[] {
+function document(states: Map<string, State>, now: number): TextItem[] {
   const items: TextItem[] = [];
-  for (const provider of providers) {
-    const state = states.get(provider.name);
+  for (const provider of PROVIDERS) {
+    const state = states.get(provider);
     if (!state || (state.kind === "done" && !state.usage)) continue;
 
     items.push({
-      id: provider.name,
-      sections: [{ id: "body", kind: "text", text: provider.name, render: (width) => rows(provider.name, state, width, now) }],
+      id: provider,
+      sections: [{ id: "body", kind: "text", text: provider, render: (width) => rows(provider, state, width, now) }],
     });
   }
 

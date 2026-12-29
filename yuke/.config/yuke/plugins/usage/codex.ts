@@ -1,5 +1,5 @@
 import { readTextFile } from "yuke:fs";
-import type { Usage, UsageWindow } from "./index.ts";
+import type { Usage, UsageWindow } from "./usage.ts";
 
 /** The usage endpoint that the Codex CLI reads for `/status`. */
 const USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";

@@ -1,5 +1,5 @@
-import type { Cleanup, Frozen, PluginContext } from "yuke:plugins";
-import type { Block, SessionSettings, StoredEvent } from "yuke:protocol";
+import type { Frozen, ServerContext } from "yuke:plugins";
+import type { Block, SessionId, SessionSettings, StoredEvent } from "yuke:protocol";
 
 /** The most characters of the user messages in the notice: about 6K tokens, newest first. */
 const MESSAGES_CHARS = 24_000;
@@ -155,63 +155,56 @@ function noticeOf(path: string, folder: string, digest: Digest, empty: boolean):
   return lines.join("\n").replaceAll(NOTICE_END, "</ system_notification>");
 }
 
-/** @param {PluginContext} ctx */
-export function apply(ctx: PluginContext): Cleanup | undefined {
-  const tui = ctx.get("tui");
-  if (!tui) return undefined;
-  const chat = ctx.get("chat");
-  const sessions = ctx.get("sessions");
+/** What the terminal part asks after the chat shows the new session. */
+export interface HandoffRequest {
+  from: SessionId;
+  to: SessionId;
+  /** The message of the user, or an empty text. */
+  message: string;
+}
 
+/**
+ * Makes the new session of a handoff and sends its first messages. The terminal part shows the session between the two.
+ * @param {ServerContext} ctx
+ */
+export function apply(ctx: ServerContext): undefined {
+  const sessions = ctx.get("sessions");
   // The data folder is <data>/plugins/handoff, so the sessions are in <data>/sessions.
   const sessionsDir = ctx.dataDir.replace(/\/plugins\/[^/]+\/?$/, "/sessions");
 
   /**
-   * Start a new session that continues the shown one, and send the message.
-   * @param {string} message
+   * The settings of a session: its newest settings event holds the model, the reasoning, and the folder.
+   * @param {readonly Frozen<StoredEvent>[]} events
+   * @param {SessionId} id
+   * @returns {SessionSettings}
    */
-  async function handoff(message: string): Promise<void> {
-    const oldId = chat.sessionId();
-    if (oldId === undefined) {
-      ctx.notify("warn", "No session to hand off.");
-      return;
-    }
-
-    // The newest settings event holds the model, the reasoning, and the folder.
-    const events = await sessions.events(oldId, { limit: 1_000_000 });
+  function settingsOf(events: readonly Frozen<StoredEvent>[], id: SessionId): SessionSettings {
     const last = events.filter((event) => event.kind === "settings").at(-1);
-    if (last === undefined) {
-      ctx.notify("error", `Session ${oldId} has no settings.`);
-      return;
-    }
-    const settings: SessionSettings = { model: last.model, settings: last.settings, folder: last.folder };
+    if (last === undefined) throw new Error(`session ${id} has no settings`);
+    return { model: last.model, settings: last.settings, folder: last.folder };
+  }
+
+  ctx.setRequestHandler("create", async (data) => {
+    const from = data as SessionId;
+    return await sessions.create(settingsOf(await sessions.events(from, { limit: 1_000_000 }), from));
+  });
+
+  ctx.setRequestHandler("send", async (data) => {
+    const request = data as HandoffRequest;
+    const events = await sessions.events(request.from, { limit: 1_000_000 });
+    const settings = settingsOf(events, request.from);
     const digest = digestOf(events);
-    const title = (await sessions.get(oldId)).title ?? digest.messages[0]?.text.slice(0, 60) ?? "the last session";
-
-    // Hold the new session so it stays open until the chat shows it.
-    const newId = await sessions.create(settings);
-    using handle = await sessions.open(newId, { tail: 0, onEvent: () => {} });
-
-    // Show asks before it stops the jobs of the old session, then closes it.
-    await chat.show(newId);
-    if (chat.sessionId() !== newId) return;
+    const title = (await sessions.get(request.from)).title ?? digest.messages[0]?.text.slice(0, 60) ?? "the last session";
 
     // The session folder name is the id without dashes.
-    const path = `${sessionsDir}/${oldId.replaceAll("-", "")}/events.jsonl`;
-    const text = message.trim();
+    const path = `${sessionsDir}/${request.from.replaceAll("-", "")}/events.jsonl`;
+    const text = request.message.trim();
+    using handle = await sessions.open(request.to, { tail: 0, onEvent: () => {} });
 
     // Both inputs go out together, so one turn takes the notice and the message.
     const notice = handle.notifyModel({ display: `Continued from "${title}"`, text: noticeOf(path, settings.folder, digest, text === "") });
     if (text !== "") await handle.sendMessage({ content: [{ kind: "userText", text }] });
     await notice;
-  }
-
-  tui.commands.add({
-    name: "handoff",
-    description: "Continue this session in a new one with a small context",
-    slash: "handoff",
-    aliases: ["carry"],
-    argumentHint: "[message]",
-    run: (args) => handoff(typeof args === "string" ? args : "").catch((error: unknown) => ctx.notify("error", `Handoff failed: ${String(error)}`)),
   });
 
   return undefined;

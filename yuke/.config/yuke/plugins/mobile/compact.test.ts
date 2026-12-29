@@ -71,7 +71,7 @@ for (const name of ["", "ex", "exec", "partial_name_with_arguments"]) {
 
     transcript.apply({
       kind: "update",
-      update: { kind: "toolStarted", position: { eventNumber: 1, blockIndex: 0 }, call },
+      update: { kind: "toolStarted", startedAt: 0, position: { eventNumber: 1, blockIndex: 0 }, call },
     });
     assertEquals(visible(presentation.project(transcript)), ["│ exec × 1 · running"]);
     assert(visible(new ChatDocument("desktop").project(transcript)).join("\n").includes("exec"));

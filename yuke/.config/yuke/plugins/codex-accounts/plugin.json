@@ -2,7 +2,9 @@
   "name": "codex-accounts",
   "extensions": {
     "sh.yuke": {
-      "entry": "./index.ts"
+      "tui": {
+        "entry": "./index.ts"
+      }
     }
   }
 }

@@ -3,8 +3,12 @@
   "description": "A compact chat for a phone: one wrapped summary per run of tool calls, no results, no thoughts.",
   "extensions": {
     "sh.yuke": {
-      "entry": "./index.ts",
-      "uses": ["chat"]
+      "tui": {
+        "entry": "./index.ts",
+        "uses": [
+          "chat"
+        ]
+      }
     }
   }
 }

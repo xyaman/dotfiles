@@ -2,7 +2,8 @@
   "name": "usage",
   "extensions": {
     "sh.yuke": {
-      "entry": "./index.ts"
+      "server": "./server.ts",
+      "tui": "./tui.ts"
     }
   }
 }

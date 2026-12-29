@@ -1,4 +1,4 @@
-import type { Cleanup, PluginContext } from "yuke:plugins";
+import type { Cleanup, TuiContext } from "yuke:plugins";
 import { Command, env } from "yuke:process";
 import type { Infer, ObjectSchema } from "yuke:tools";
 import { CompactPresentation, type CompactRule } from "./compact.ts";
@@ -24,13 +24,13 @@ const commandTimeoutMs = 5000;
 
 /**
  * Shows a compact chat on a phone.
- * @param {PluginContext<Options>} ctx The plugin context.
+ * @param {TuiContext<Options>} ctx The plugin context.
  * @returns {Cleanup | undefined} Nothing to clean: the host owns each registration.
  */
-export function apply(ctx: PluginContext<Options>): Cleanup | undefined {
-  const tui = ctx.get("tui");
+export function apply(ctx: TuiContext<Options>): Cleanup | undefined {
+  const tui = ctx.tui;
   const chat = ctx.get("chat");
-  if (tui === undefined || chat === undefined) return undefined;
+  if (chat === undefined) return undefined;
 
   const block = env.get("REX_BLOCK");
   const maxWidth = ctx.options.maxWidth ?? 100;
@@ -87,12 +87,12 @@ export function apply(ctx: PluginContext<Options>): Cleanup | undefined {
 
 /**
  * Follows the Rex client whose size the terminal of `block` takes, and tells whether it is an iPhone.
- * @param {PluginContext<Options>} ctx The plugin context.
+ * @param {TuiContext<Options>} ctx The plugin context.
  * @param {string} block The Rex block of yuke.
  * @param {(phone: boolean) => void} report Gets each answer.
  */
 async function followOwner(
-  ctx: PluginContext<Options>,
+  ctx: TuiContext<Options>,
   block: string,
   report: (phone: boolean) => void,
 ): Promise<void> {

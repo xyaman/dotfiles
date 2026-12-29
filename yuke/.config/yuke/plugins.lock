@@ -3,37 +3,37 @@
     {
       "git": "git@github.com:lostcoords/vostro.git",
       "folder": "yuke",
-      "commit": "2f62b2359426a734183d11540d4eddffd88a5502"
+      "commit": "20fbf49fcfa404059baf07ebaf545aadf4e9346a"
     },
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/btw",
-      "commit": "5e456c3b623e65720909d9bd3534a88096ed8800"
+      "commit": "95b11e21ef7216745eaa1c2b9019eee74718d4ec"
     },
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/mailbox",
-      "commit": "3829c87a3e2a680d17c103e1635009bc61188041"
+      "commit": "95b11e21ef7216745eaa1c2b9019eee74718d4ec"
     },
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/rex",
-      "commit": "9b3620bfed73b5626af73b351253aed47602f8ff"
+      "commit": "95b11e21ef7216745eaa1c2b9019eee74718d4ec"
     },
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/subagents",
-      "commit": "9b3620bfed73b5626af73b351253aed47602f8ff"
+      "commit": "95b11e21ef7216745eaa1c2b9019eee74718d4ec"
     },
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/titles",
-      "commit": "5e456c3b623e65720909d9bd3534a88096ed8800"
+      "commit": "95b11e21ef7216745eaa1c2b9019eee74718d4ec"
     },
     {
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/vim",
-      "commit": "3829c87a3e2a680d17c103e1635009bc61188041"
+      "commit": "95b11e21ef7216745eaa1c2b9019eee74718d4ec"
     }
   ]
 }

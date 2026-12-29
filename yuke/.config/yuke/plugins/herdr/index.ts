@@ -1,5 +1,5 @@
 import { connect } from "yuke:net";
-import type { Cleanup, PluginContext } from "yuke:plugins";
+import type { Cleanup, PluginContext, TuiContext } from "yuke:plugins";
 import type { SessionState, InteractionId } from "yuke:protocol";
 import { env } from "yuke:process";
 
@@ -15,9 +15,8 @@ type Report = { readonly state: State; readonly root: string | undefined };
 /** The key of `report`, so a change of the state or of the root sends a new report. */
 const keyOf = (report: Report): string => `${report.state} ${report.root ?? ""}`;
 
-export function apply(ctx: PluginContext): Cleanup | undefined {
+export function apply(ctx: TuiContext): Cleanup | undefined {
   if (env.get("HERDR_ENV") !== "1" || env.get("AI_AGENT") || env.get("CLAUDECODE")) return undefined;
-  if (!ctx.get("tui")) return undefined;
   const path = env.get("HERDR_SOCKET_PATH");
   const pane = env.get("HERDR_PANE_ID");
   if (!path || !pane) return undefined;

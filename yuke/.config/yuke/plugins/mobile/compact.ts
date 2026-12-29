@@ -217,14 +217,14 @@ function rows(parts: Parts, width: number): TextRow[] {
     const segments: Segment[] = [{ text: prefix, style: gutter[1], copy: false }];
     let offset = 0;
     for (const part of content) {
-      const start = Math.max(0, line.start - offset);
-      const end = Math.min(part[0].length, line.end - offset);
+      const start = Math.max(0, line.from - offset);
+      const end = Math.min(part[0].length, line.to - offset);
       if (start < end) segments.push({ text: part[0].slice(start, end), style: part[1] });
       offset += part[0].length;
     }
     return {
       segments,
-      join: line.soft ? source.slice(line.end, wrapped[index + 1]?.start ?? line.end) : "\n",
+      join: line.soft ? source.slice(line.to, wrapped[index + 1]?.from ?? line.to) : "\n",
     };
   });
 }
@@ -236,7 +236,7 @@ function rows(parts: Parts, width: number): TextRow[] {
  */
 function plain(source: string, width: number): TextRow[] {
   return wrap(source, width).map((r) => ({
-    segments: [{ text: source.slice(r.start, r.end), source: { kind: "text", from: r.start, to: r.end } }],
+    segments: [{ text: source.slice(r.from, r.to), source: { kind: "text", from: r.from, to: r.to } }],
     join: r.soft ? "" : "\n",
   }));
 }
