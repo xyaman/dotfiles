@@ -70,6 +70,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "openai-codex",
+      "models": [
+        {
+          "id": "gpt-6.3-astra",
+          "name": "GPT-6.3 Astra",
+          "limits": {
+            "contextWindow": 272000,
+            "maxOutputTokens": 128000
+          },
+          "cost": [
+            {
+              "input": 8,
+              "output": 40,
+              "reasoning": 40,
+              "cacheRead": 0.4,
+              "cacheWrite": 10
+            },
+            {
+              "minPromptTokens": 272001,
+              "input": 16,
+              "output": 60,
+              "reasoning": 60,
+              "cacheRead": 0.8,
+              "cacheWrite": 20
+            }
+          ],
+          "reasoningLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "flags": {
+            "supportsToolSearch": true,
+            "canDisableReasoning": false
+          }
+        }
+      ]
     }
   ]
 }
