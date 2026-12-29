@@ -1,8 +1,10 @@
+import { readTextFile } from "yuke:fs";
 import type { Cleanup, TuiContext } from "yuke:plugins";
 import { Command, env } from "yuke:process";
 import type { Infer, ObjectSchema } from "yuke:tools";
 import { CompactPresentation, type CompactRule } from "./compact.ts";
 import { ownerChange } from "./rex.ts";
+import { addVoiceButtons, rexRecorder } from "./voice.ts";
 
 export const optionsSchema = {
   type: "object",
@@ -13,6 +15,15 @@ export const optionsSchema = {
       description: "auto: compact while an iPhone drives the Rex terminal. on, off: always, never.",
     },
     maxWidth: { type: "integer", minimum: 20, description: "The widest chat that auto makes compact. Default 100." },
+    voiceUrl: {
+      type: "string",
+      description: "The transcription endpoint of SPEAK. Default: the line in the file voice-url of the plugin data folder.",
+    },
+    recorder: {
+      type: "array",
+      items: { type: "string" },
+      description: "The command that writes 16 kHz mono 16-bit PCM to stdout. Default: ffmpeg on Rex Microphone.",
+    },
   },
 } as const satisfies ObjectSchema;
 
@@ -56,6 +67,12 @@ export function apply(ctx: TuiContext<Options>): Cleanup | undefined {
     updates.add(options.requestUpdate);
     options.signal.addEventListener("abort", () => updates.delete(options.requestUpdate), { once: true });
     return new CompactPresentation(options, rule);
+  });
+
+  addVoiceButtons(ctx, chat, {
+    recorder: ctx.options.recorder ?? rexRecorder,
+    url: async () => ctx.options.voiceUrl ?? (await readTextFile(`${ctx.dataDir}/voice-url`)).trim(),
+    visible: compact,
   });
 
   tui.commands.add({
