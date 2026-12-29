@@ -1,7 +1,7 @@
 import type { PluginContext } from "yuke:plugins";
 import { Picker, type Tui } from "yuke:tui";
 import { type Account, activate, type Files, files, load, PROVIDER, type Registry, saveRegistry, type State } from "./store.ts";
-import { usageText } from "./usage.ts";
+import { fetchUsage, type Usage, usageText } from "./usage.ts";
 
 /** A row of the picker: an account, or the action that adds one. */
 type Row = { kind: "account"; account: Account } | { kind: "add" };
@@ -41,7 +41,7 @@ export function apply(ctx: PluginContext): void {
   if (!tui) return;
 
   const f: Files = files(ctx.dataDir);
-  const usage = new Map<string, { at: number; text: string }>();
+  const usage = new Map<string, { at: number; usage: Usage }>();
   let state: State = { registry: { version: 1, accounts: [], previous: "" }, active: "" };
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -57,14 +57,6 @@ export function apply(ctx: PluginContext): void {
     return next;
   };
 
-  /** Show the active account in the status bar. */
-  const showStatus = (): void => {
-    const account = state.registry.accounts.find((a) => a.key === state.active);
-    const name = account ? account.alias || account.email.split("@")[0] || account.key : "no login";
-    tui.status.set("active", { text: `codex · ${name}`, side: "right", order: 40, priority: -1, style: "chat.meta" });
-    tui.requestFrame();
-  };
-
   /**
    * Store the live login and read the state again.
    * @returns {Promise<State>} The state.
@@ -72,7 +64,6 @@ export function apply(ctx: PluginContext): void {
   const refresh = (): Promise<State> =>
     serial(async () => {
       state = await load(f);
-      showStatus();
       return state;
     });
 
@@ -170,7 +161,6 @@ export function apply(ctx: PluginContext): void {
       state = await load(f);
       change(state.registry);
       await saveRegistry(f, state.registry);
-      showStatus();
     });
 
   ctx.addListener("catalog.changed", () => void refresh());
@@ -214,7 +204,7 @@ type Actions = {
   rename: (account: Account) => Promise<void>;
   remove: (account: Account) => Promise<void>;
   refresh: () => Promise<State>;
-  usage: Map<string, { at: number; text: string }>;
+  usage: Map<string, { at: number; usage: Usage }>;
 };
 
 /**
@@ -246,9 +236,8 @@ function openDialog(tui: Tui, ctx: PluginContext, first: State, actions: Actions
     },
     detail: (row) => {
       if (row.kind === "add") return "log in with /login";
-      const parts = [row.account.plan, actions.usage.get(row.account.key)?.text ?? ""];
-      if (row.account.key === state.active) parts.push("active");
-      return parts.filter(Boolean).join(" · ");
+      const hit = actions.usage.get(row.account.key);
+      return [row.account.plan, hit ? usageText(hit.usage, Date.now()) : ""].filter(Boolean).join(" · ");
     },
     onChoose: (row) => {
       dialog.close();
@@ -295,9 +284,9 @@ function openDialog(tui: Tui, ctx: PluginContext, first: State, actions: Actions
     const hit = actions.usage.get(account.key);
     if (hit && Date.now() - hit.at < USAGE_MS) continue;
 
-    usageText(account, dialog.signal).then(
-      (text) => {
-        actions.usage.set(account.key, { at: Date.now(), text });
+    fetchUsage(account, dialog.signal).then(
+      (usage) => {
+        actions.usage.set(account.key, { at: Date.now(), usage });
         picker.setItems(rows());
         tui.requestFrame();
       },

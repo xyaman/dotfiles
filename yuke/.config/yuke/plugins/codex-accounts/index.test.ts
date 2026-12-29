@@ -1,6 +1,7 @@
 import { mkdir, readTextFile, stat, writeTextFile } from "yuke:fs";
 import { assert, assertEquals, createFrame, createHost, folder, test, waitForSettled } from "yuke:test";
 import { activate, files, type Login, load } from "./store.ts";
+import { usageText } from "./usage.ts";
 
 /**
  * A fake Codex login of `email`.
@@ -122,4 +123,16 @@ test("the slash argument - switches back", async () => {
 
   await host[Symbol.asyncDispose]();
   frame[Symbol.dispose]();
+});
+
+test("the usage text shows the time left until each reset", () => {
+  const now = 1_000_000_000_000;
+  const usage = {
+    windows: [
+      { name: "5h", percent: 12, resetAt: now + (2 * 60 + 14) * 60000 },
+      { name: "week", percent: 40, resetAt: now + (3 * 24 + 4) * 3600000 },
+    ],
+    error: "",
+  };
+  assertEquals(usageText(usage, now), "5h 12% ↻2h14m · week 40% ↻3d4h");
 });
