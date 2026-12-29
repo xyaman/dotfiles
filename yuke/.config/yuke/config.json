@@ -33,6 +33,8 @@
       "git": "https://github.com/lostcoords/yuke-plugins",
       "folder": "plugins/rex"
     },
-    "./plugins/factory"
+    "./plugins/factory",
+    "./plugins/mobile",
+    "./plugins/cache"
   ]
 }
